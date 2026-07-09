@@ -61,3 +61,7 @@ Thumbs.db
 # | dotfiles specials and extras                                       |
 # ----------------------------------------------------------------------
 .extra
+
+# Local, host-specific SSH configuration (loaded via Include).
+# Contains internal hostnames/ports and must NOT be committed.
+.ssh/config.local

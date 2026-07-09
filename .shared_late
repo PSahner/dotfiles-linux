@@ -1,0 +1,14 @@
+# ~/.shared_late
+# ---------------------------------------------------------------------------
+# Shared shell logic for Bash AND Zsh that must be loaded at the END of the
+# respective configuration. Sourced last by both ~/.bash_profile and ~/.zshrc.
+# Intentionally NO shebang: this file is sourced, not executed.
+# ---------------------------------------------------------------------------
+
+# SDKMAN
+# MUST be loaded at the end of the shell configuration so SDKMAN can set its
+# PATH entries correctly.
+if [ -f "$HOME/.sdkman/bin/sdkman-init.sh" ]; then
+  export SDKMAN_DIR="$HOME/.sdkman"
+  source "$HOME/.sdkman/bin/sdkman-init.sh"
+fi

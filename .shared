@@ -1,0 +1,51 @@
+# ~/.shared
+# ---------------------------------------------------------------------------
+# Shared shell logic for Bash AND Zsh that must be loaded EARLY (before the
+# prompt). Sourced by both ~/.bash_profile and ~/.zshrc.
+# Intentionally NO shebang: this file is sourced, not executed.
+# ---------------------------------------------------------------------------
+
+### Remove superfluous Windows PATHs
+# Prevents extension-less Windows commands from "leaking" into Linux
+# (e.g., "ng" would launch the Windows binary if @angular/cli is not
+# installed under Linux).
+#
+# We deliberately use an explicit "denylist": ONLY the paths listed below
+# are removed. Paths under /mnt/c that you actually need remain untouched.
+path_remove() {
+  # Remove path in parts to ensure we never accidentally remove sub-paths.
+  PATH=${PATH//":$1:"/":"} # Remove occurrences in the middle
+  PATH=${PATH/#"$1:"/}     # Remove occurrences at the beginning
+  PATH=${PATH/%":$1"/}     # Remove occurrences at the end
+}
+
+# Fixed (user-independent) Windows paths.
+path_remove '/mnt/c/Program Files/dotnet/'
+path_remove '/mnt/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common'
+path_remove '/mnt/c/Program Files/Git/cmd'
+path_remove '/mnt/c/Program Files/nodejs'
+# path_remove '/mnt/c/Program Files/Docker/Docker/resources/bin'
+path_remove '/mnt/c/Program Files/Azure Data Studio/bin'
+path_remove '/mnt/c/Program Files (x86)/Microsoft SQL Server/160/DTS/Binn/'
+path_remove '/mnt/c/ProgramData/chocolatey/bin'
+
+# User-dependent Windows paths: do NOT hardcode the Windows username,
+# derive it from the current $PATH instead (the entries are already there).
+# This way the setup works unchanged for every colleague.
+winUserDir=$(printf '%s' "$PATH" | tr ':' '\n' | grep -oE '^/mnt/c/Users/[^/]+' | head -n1)
+if [ -n "$winUserDir" ]; then
+  path_remove "$winUserDir/AppData/Roaming/nvm"
+  path_remove "$winUserDir/AppData/Local/Microsoft/WindowsApps"
+  path_remove "$winUserDir/PortableApps/cmder"
+fi
+unset winUserDir
+
+### Start SSH agent via keychain
+# Adjust ~/.ssh/config if needed.
+if [ -x "/usr/bin/keychain" ]; then
+  if [ -f "$HOME/.ssh/config" ]; then
+    eval "$(keychain --eval --agents ssh --confhost --ignore-missing --quiet)"
+  elif [ -f "$HOME/.ssh/id_ed25519" ] || [ -f "$HOME/.ssh/id_rsa" ]; then
+    eval "$(keychain --eval --agents ssh --ignore-missing --quiet id_ed25519 id_rsa)"
+  fi
+fi

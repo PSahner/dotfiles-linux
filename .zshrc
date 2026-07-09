@@ -4,37 +4,13 @@
 # the last line of this file (`zprof`)
 # zmodload zsh/zprof
 
-### remove unnecessary Win PATHs
-# This can prevent extension-less commands from bleeding into BASH.
-# (eg. "ng" would execute the Win bin if "@angular/cli" wasn't installed on Linux.)
-#
-function path_remove {
-  # Delete path by parts so we can never accidentally remove sub paths
-  PATH=${PATH//":$1:"/":"} # delete any instances in the middle
-  PATH=${PATH/#"$1:"/} # delete any instance at the beginning
-  PATH=${PATH/%":$1"/} # delete any instance in the at the end
-}
-path_remove '/mnt/c/Program Files/dotnet/'
-path_remove '/mnt/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common'
-path_remove '/mnt/c/Program Files/Git/cmd'
-path_remove '/mnt/c/Users/psahner/AppData/Roaming/nvm'
-path_remove '/mnt/c/Program Files/nodejs'
-# path_remove '/mnt/c/Program Files/Docker/Docker/resources/bin'
-path_remove '/mnt/c/Users/psahner/AppData/Local/Microsoft/WindowsApps'
-path_remove '/mnt/c/Users/psahner/PortableApps/cmder'
-path_remove '/mnt/c/Program Files/Azure Data Studio/bin'
-path_remove '/mnt/c/Program Files/Azure Data Studio/bin'
-path_remove '/mnt/c/Program Files (x86)/Microsoft SQL Server/160/DTS/Binn/'
-path_remove '/mnt/c/ProgramData/chocolatey/bin'
-
-# Run SSH agent via keychain
-# Check/modify ~/.ssh/config if/as needed
-if [ -x "/usr/bin/keychain" ]; then
-  if [ -f "$HOME/.ssh/config" ]; then
-    eval ``keychain --eval --agents ssh --confhost --ignore-missing --quiet
-  elif [ -f "$HOME/.ssh/id_ed25519" ] || [ -f "$HOME/.ssh/id_rsa" ]; then
-    eval ``keychain --eval --agents ssh --ignore-missing --quiet id_ed25519 id_rsa
-  fi;
+# Shared (Bash + Zsh) logic that must be loaded early:
+# - Remove superfluous Windows PATHs (username-independent)
+# - SSH agent via keychain
+# Must be loaded BEFORE Powerlevel10k instant prompt, as keychain may
+# interactively prompt for a passphrase.
+if [ -f "$HOME/.shared" ] && [ -r "$HOME/.shared" ]; then
+  source "$HOME/.shared"
 fi
 
 # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
@@ -127,7 +103,17 @@ fi
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(aliases colorize command-not-found cp git jira node npm nvm pip themes)
+#
+# Bewusst ausgeduennt (Startzeit): entfernt wurden
+#   - command-not-found (unter Ubuntu bereits systemseitig via /etc/zsh_command_not_found)
+#   - node / npm / pip   (liefern v. a. Completions; bei Bedarf gezielt aktivieren)
+#   - jira               (benoetigt Konfiguration wie JIRA_URL, sonst nur Overhead)
+#   - aliases / themes   (mit Powerlevel10k nicht noetig)
+#
+# nvm wird per Lazy-Loading geladen: nvm wird erst beim ersten Aufruf von
+# `nvm`, `node`, `npm` o. ae. initialisiert -> deutlich schnellerer Shell-Start.
+zstyle ':omz:plugins:nvm' lazy yes
+plugins=(git colorize cp nvm)
 
 if [ -s "$ZSH/oh-my-zsh.sh" ]; then
   source $ZSH/oh-my-zsh.sh
@@ -178,10 +164,10 @@ if [ -f "$HOME/.aliases" ] && [ -r "$HOME/.aliases" ]; then
   source "$HOME/.aliases"
 fi
 
-#THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
-if [ -f "$HOME/.sdkman/bin/sdkman-init.sh" ]; then
-  export SDKMAN_DIR="$HOME/.sdkman"
-  [[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
+# Shared (Bash + Zsh) logic that must be loaded at the END (SDKMAN).
+# MUST be before the p10k config source so SDKMAN loads correctly.
+if [ -f "$HOME/.shared_late" ] && [ -r "$HOME/.shared_late" ]; then
+  source "$HOME/.shared_late"
 fi
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.

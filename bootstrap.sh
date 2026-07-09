@@ -80,14 +80,24 @@ doIt() {
         --exclude "init-vscode.sh" \
         --exclude "README.md" \
         -avh --no-perms . ~;
-  source ~/.bash_profile;
+  # SSH directory/files need restrictive permissions, otherwise OpenSSH
+  # refuses to use the config/keys.
+  if [ -d ~/.ssh ]; then
+    chmod 700 ~/.ssh;
+    [ -f ~/.ssh/config ] && chmod 600 ~/.ssh/config;
+    [ -f ~/.ssh/config.local ] && chmod 600 ~/.ssh/config.local;
+  fi;
+  # Only reload under Bash; under Zsh .bash_profile would throw errors.
+  if [ -n "$BASH_VERSION" ] && [ -f ~/.bash_profile ]; then
+    source ~/.bash_profile;
+  fi;
 }
 
 if [ $isForce -eq 1 ]; then
   doIt;
 else
   read -p "This may overwrite existing files in your home directory. Are you sure? (y/n) " REPLY;
-  if [ $REPLY = "Y" ] || [ $REPLY = "y" ]; then
+  if [ "$REPLY" = "Y" ] || [ "$REPLY" = "y" ]; then
     doIt;
   fi;
 fi;
@@ -95,14 +105,14 @@ unset doIt;
 unset REPLY;
 
 if [ $isInit -eq 1 ]; then
-    if [ $isForce -eq 0 ] && [ -z $wslName ]; then
+    if [ $isForce -eq 0 ] && [ -z "$wslName" ]; then
         read -p "Do you want to add a special identifier to the terminal before the user name (y/n) " REPLY;
         if [ "$REPLY" = "Y" ] || [ "$REPLY" = "y" ]; then
             read -p "Please type in the name (without whitespaces): " NAME;
             wslName="$NAME";
         fi;
     fi;
-    if [ ! -z $wslName ]; then
+    if [ ! -z "$wslName" ]; then
         if [ -f ~/.wslname ]; then
             rm ~/.wslname
         fi;
@@ -113,14 +123,15 @@ fi;
 unset REPLY;
 unset NAME;
 
-if [ ! -d "~/.vim/backups" ]; then
-  mkdir -p ~/.vim/backups
+# In double quotes, ~ is NOT expanded -> use $HOME instead.
+if [ ! -d "$HOME/.vim/backups" ]; then
+  mkdir -p "$HOME/.vim/backups"
 fi;
-if [ ! -d "~/.vim/swaps" ]; then
-  mkdir -p ~/.vim/swaps
+if [ ! -d "$HOME/.vim/swaps" ]; then
+  mkdir -p "$HOME/.vim/swaps"
 fi;
-if [ ! -d "~/.vim/undo" ]; then
-  mkdir -p ~/.vim/undo
+if [ ! -d "$HOME/.vim/undo" ]; then
+  mkdir -p "$HOME/.vim/undo"
 fi;
 
 unset isForce;
