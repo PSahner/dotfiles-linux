@@ -4,11 +4,11 @@
 # the last line of this file (`zprof`)
 # zmodload zsh/zprof
 
-# Gemeinsame (Bash + Zsh) Logik, die frueh geladen werden muss:
-# - Entfernen ueberfluessiger Windows-PATHs (benutzernamen-unabhaengig)
-# - SSH-Agent via keychain
-# Muss VOR dem Powerlevel10k-Instant-Prompt geladen werden, da keychain
-# ggf. interaktiv nach einer Passphrase fragt.
+# Shared (Bash + Zsh) logic that must be loaded early:
+# - Remove superfluous Windows PATHs (username-independent)
+# - SSH agent via keychain
+# Must be loaded BEFORE Powerlevel10k instant prompt, as keychain may
+# interactively prompt for a passphrase.
 if [ -f "$HOME/.shared" ] && [ -r "$HOME/.shared" ]; then
   source "$HOME/.shared"
 fi
@@ -164,8 +164,8 @@ if [ -f "$HOME/.aliases" ] && [ -r "$HOME/.aliases" ]; then
   source "$HOME/.aliases"
 fi
 
-# Gemeinsame (Bash + Zsh) Logik, die am ENDE geladen werden muss (SDKMAN).
-# MUSS vor dem p10k-Config-Source stehen, damit SDKMAN korrekt laedt.
+# Shared (Bash + Zsh) logic that must be loaded at the END (SDKMAN).
+# MUST be before the p10k config source so SDKMAN loads correctly.
 if [ -f "$HOME/.shared_late" ] && [ -r "$HOME/.shared_late" ]; then
   source "$HOME/.shared_late"
 fi

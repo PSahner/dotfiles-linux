@@ -1,26 +1,25 @@
 # ~/.shared
 # ---------------------------------------------------------------------------
-# Gemeinsame Shell-Logik fuer Bash UND Zsh, die FRUEH (vor dem Prompt) geladen
-# werden muss. Wird von ~/.bash_profile und ~/.zshrc gesourct.
-# Hier bewusst KEIN Shebang: Die Datei wird gesourct, nicht ausgefuehrt.
+# Shared shell logic for Bash AND Zsh that must be loaded EARLY (before the
+# prompt). Sourced by both ~/.bash_profile and ~/.zshrc.
+# Intentionally NO shebang: this file is sourced, not executed.
 # ---------------------------------------------------------------------------
 
-### Ueberfluessige Windows-PATHs entfernen
-# Verhindert, dass endungslose Windows-Kommandos nach Linux "durchsickern"
-# (z. B. wuerde "ng" die Windows-Binary starten, wenn @angular/cli unter Linux
-# nicht installiert ist).
+### Remove superfluous Windows PATHs
+# Prevents extension-less Windows commands from "leaking" into Linux
+# (e.g., "ng" would launch the Windows binary if @angular/cli is not
+# installed under Linux).
 #
-# Wir arbeiten bewusst mit einer expliziten "Denylist": Es werden NUR die unten
-# aufgefuehrten Pfade entfernt. Pfade, die du unter /mnt/c wirklich brauchst,
-# bleiben unangetastet.
+# We deliberately use an explicit "denylist": ONLY the paths listed below
+# are removed. Paths under /mnt/c that you actually need remain untouched.
 path_remove() {
-  # Pfad in Teilen loeschen, damit niemals versehentlich Unterpfade entfernt werden.
-  PATH=${PATH//":$1:"/":"} # Vorkommen in der Mitte loeschen
-  PATH=${PATH/#"$1:"/}     # Vorkommen am Anfang loeschen
-  PATH=${PATH/%":$1"/}     # Vorkommen am Ende loeschen
+  # Remove path in parts to ensure we never accidentally remove sub-paths.
+  PATH=${PATH//":$1:"/":"} # Remove occurrences in the middle
+  PATH=${PATH/#"$1:"/}     # Remove occurrences at the beginning
+  PATH=${PATH/%":$1"/}     # Remove occurrences at the end
 }
 
-# Feste (nicht benutzerabhaengige) Windows-Pfade.
+# Fixed (user-independent) Windows paths.
 path_remove '/mnt/c/Program Files/dotnet/'
 path_remove '/mnt/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common'
 path_remove '/mnt/c/Program Files/Git/cmd'
@@ -30,9 +29,9 @@ path_remove '/mnt/c/Program Files/Azure Data Studio/bin'
 path_remove '/mnt/c/Program Files (x86)/Microsoft SQL Server/160/DTS/Binn/'
 path_remove '/mnt/c/ProgramData/chocolatey/bin'
 
-# Benutzerabhaengige Windows-Pfade: Den Windows-Benutzernamen NICHT hardcoden,
-# sondern aus dem aktuellen $PATH ableiten (die Eintraege stehen dort ja bereits).
-# Dadurch funktioniert das Setup unveraendert fuer jeden Kollegen.
+# User-dependent Windows paths: do NOT hardcode the Windows username,
+# derive it from the current $PATH instead (the entries are already there).
+# This way the setup works unchanged for every colleague.
 winUserDir=$(printf '%s' "$PATH" | tr ':' '\n' | grep -oE '^/mnt/c/Users/[^/]+' | head -n1)
 if [ -n "$winUserDir" ]; then
   path_remove "$winUserDir/AppData/Roaming/nvm"
@@ -41,8 +40,8 @@ if [ -n "$winUserDir" ]; then
 fi
 unset winUserDir
 
-### SSH-Agent via keychain starten
-# Bei Bedarf ~/.ssh/config anpassen.
+### Start SSH agent via keychain
+# Adjust ~/.ssh/config if needed.
 if [ -x "/usr/bin/keychain" ]; then
   if [ -f "$HOME/.ssh/config" ]; then
     eval "$(keychain --eval --agents ssh --confhost --ignore-missing --quiet)"

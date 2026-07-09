@@ -151,8 +151,8 @@ if [ ! "$whoIsIt" -eq 0 ]; then
 fi;
 unset whoIsIt
 
-# Hinweis: `id -u "$user"` als KOMMANDO ausfuehren (nicht in [ ... ] verpacken)
-# und Variablen quoten, damit die Existenzpruefung wirklich greift.
+# Note: run `id -u "$user"` as a COMMAND (not wrapped in [ ... ])
+# and quote variables so the existence check actually works.
 if [ -n "$userName" ] && id -u "$userName" >/dev/null 2>&1; then
     echo "INFO: Found user with the name: $userName"
     homePath=$(sudo -u "$userName" sh -c 'echo $HOME')
@@ -191,15 +191,15 @@ echo "INFO: Upgarding via Apt-Get ..."
 DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends
 
 # Install some basic packages.
-# Ergaenzt: zsh + keychain + zsh-Plugins (werden von .zshrc/.shared vorausgesetzt)
-# sowie tree (fuer ll/la-Aliase).
+# Added: zsh + keychain + zsh plugins (required by .zshrc/.shared)
+# and tree (for ll/la aliases).
 echo "INFO: Install unzip, vim, wget, ca-certificates, gnupg2, net-tools, xclip, curl, git, tree, keychain, zsh (+ plugins)..."
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     unzip zip vim wget ca-certificates gnupg2 net-tools xclip curl git tree \
     keychain zsh zsh-autosuggestions zsh-syntax-highlighting
 
-# oh-my-zsh + Powerlevel10k + benoetigtes Theme fuer den Ziel-User installieren
-# (idempotent: nur, wenn noch nicht vorhanden). .zshrc setzt beides voraus.
+# Install oh-my-zsh + Powerlevel10k + required theme for the target user
+# (idempotent: only if not already present). .zshrc requires both.
 echo "INFO: Setting up oh-my-zsh + Powerlevel10k for user $userName ..."
 sudo -u "$userName" sh -c '
   set -e
@@ -213,8 +213,7 @@ sudo -u "$userName" sh -c '
     git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "$ZSH_CUSTOM/themes/powerlevel10k"
   fi
 '
-# Optional: zsh als Standard-Shell des Users setzen (auskommentiert lassen, falls
-# nicht gewuenscht):
+# Optional: set zsh as the user's default shell (leave commented if not desired):
 # chsh -s "$(command -v zsh)" "$userName"
 
 javaVersion=$(($javaVersion + 0))
@@ -255,9 +254,9 @@ if [ "$INSTALLJAVA" = "Y" ] || [ "$INSTALLJAVA" = "y" ]; then
                 echo "export JAVA_HOME=/usr/lib/jvm/java-$javaVersion-openjdk-amd64" >> /usr/lib/jvm/.java
             elif [ "$javaType" = "S" ] || [ "$javaType" = "s" ]; then
                 echo "INFO:... SapMachine version: $javaVersion ...";
-                # Zukunftssicher (ab Ubuntu 22.04 empfohlen): Keys in einen eigenen
-                # Keyring exportieren und per `signed-by=` referenzieren, statt sie
-                # global unter /etc/apt/trusted.gpg.d/ zu hinterlegen.
+                # Future-proof (recommended from Ubuntu 22.04 onwards): export keys to a
+                # dedicated keyring and reference via `signed-by=` instead of storing
+                # them globally under /etc/apt/trusted.gpg.d/.
                 SAPMACHINE_KEYRING="/etc/apt/keyrings/sapmachine.gpg"
                 mkdir -p /etc/apt/keyrings
                 export GNUPGHOME="$(mktemp -d)"
@@ -307,10 +306,10 @@ if [ "$INSTALLNODE" = "Y" ] || [ "$INSTALLNODE" = "y" ]; then
 
     echo "INFO: Downloading Node JS ...";
 
-    # NVM auf eine feste Version pinnen (reproduzierbar, kein "master"-Moving-Target).
+    # Pin NVM to a fixed version (reproducible, no "master" moving target).
     NVM_VERSION="v0.39.7"
-    # Installation und Node-Setup als Zieluser in EINER Shell ausfuehren, damit
-    # NVM_DIR, nvm.sh-Sourcing und `nvm install` im selben Kontext laufen.
+    # Run installation and Node setup as the target user in ONE shell so that
+    # NVM_DIR, nvm.sh sourcing, and `nvm install` run in the same context.
     sudo -u "$userName" bash -c '
         set -e
         export NVM_DIR="$HOME/.nvm"

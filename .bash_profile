@@ -1,6 +1,6 @@
-# Gemeinsame (Bash + Zsh) Logik, die frueh geladen werden muss:
-# - Entfernen ueberfluessiger Windows-PATHs (benutzernamen-unabhaengig)
-# - SSH-Agent via keychain
+# Shared (Bash + Zsh) logic that must be loaded early:
+# - Remove superfluous Windows PATHs (username-independent)
+# - SSH agent via keychain
 if [ -f "$HOME/.shared" ] && [ -r "$HOME/.shared" ]; then
   source "$HOME/.shared"
 fi
@@ -76,7 +76,7 @@ if [ -d "/home/linuxbrew/.linuxbrew/bin" ]; then
   eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 fi
 
-# SSH-Agent via keychain wird jetzt zentral in ~/.shared (siehe oben) gestartet.
+# SSH agent via keychain is now started centrally in ~/.shared (see above).
 
 # Add NVM
 if [ -f "$HOME/.nvm/nvm.sh" ]; then
@@ -100,8 +100,8 @@ fi
 # Add PHPBrew
 [[ -e ~/.phpbrew/bashrc ]] && source ~/.phpbrew/bashrc
 
-# Gemeinsame (Bash + Zsh) Logik, die am ENDE geladen werden muss (SDKMAN).
-# MUSS am Ende der Datei stehen, damit SDKMAN korrekt laedt.
+# Shared (Bash + Zsh) logic that must be loaded at the END (SDKMAN).
+# MUST be at the end of the file for SDKMAN to load correctly.
 if [ -f "$HOME/.shared_late" ] && [ -r "$HOME/.shared_late" ]; then
   source "$HOME/.shared_late"
 fi

@@ -80,14 +80,14 @@ doIt() {
         --exclude "init-vscode.sh" \
         --exclude "README.md" \
         -avh --no-perms . ~;
-  # SSH-Verzeichnis/Dateien brauchen restriktive Rechte, sonst verweigert
-  # OpenSSH die Nutzung der Config/Keys.
+  # SSH directory/files need restrictive permissions, otherwise OpenSSH
+  # refuses to use the config/keys.
   if [ -d ~/.ssh ]; then
     chmod 700 ~/.ssh;
     [ -f ~/.ssh/config ] && chmod 600 ~/.ssh/config;
     [ -f ~/.ssh/config.local ] && chmod 600 ~/.ssh/config.local;
   fi;
-  # Nur unter Bash neu einlesen; unter Zsh wuerde .bash_profile Fehler werfen.
+  # Only reload under Bash; under Zsh .bash_profile would throw errors.
   if [ -n "$BASH_VERSION" ] && [ -f ~/.bash_profile ]; then
     source ~/.bash_profile;
   fi;
@@ -123,7 +123,7 @@ fi;
 unset REPLY;
 unset NAME;
 
-# In doppelten Anfuehrungszeichen wird ~ NICHT expandiert -> $HOME nutzen.
+# In double quotes, ~ is NOT expanded -> use $HOME instead.
 if [ ! -d "$HOME/.vim/backups" ]; then
   mkdir -p "$HOME/.vim/backups"
 fi;

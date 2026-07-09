@@ -62,6 +62,6 @@ Thumbs.db
 # ----------------------------------------------------------------------
 .extra
 
-# Lokale, hostspezifische SSH-Konfiguration (per Include eingebunden).
-# Enthaelt interne Hostnamen/Ports und darf NICHT eingecheckt werden.
+# Local, host-specific SSH configuration (loaded via Include).
+# Contains internal hostnames/ports and must NOT be committed.
 .ssh/config.local

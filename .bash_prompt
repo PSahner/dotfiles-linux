@@ -1,4 +1,4 @@
-# Bash prompt configuration – wird von .bash_profile gesourct (kein Skript).
+# Bash prompt configuration - sourced by .bash_profile (not a script).
 
 # Allow prompt to be restored to default.
 if [[ "${#__PROMPT_DEFAULT[@]}" == 0 ]]; then
@@ -172,8 +172,8 @@ fi
 # Set the terminal title and prompt.
 now=$(date +"%d.%m.%Y")
 
-# lsb_release ist auf minimalen Ubuntu-22.04-Images oft nicht installiert;
-# in dem Fall auf /etc/os-release ausweichen.
+# lsb_release is often not installed on minimal Ubuntu 22.04 images;
+# fall back to /etc/os-release in that case.
 if command -v lsb_release >/dev/null 2>&1; then
     linux_type=$(lsb_release -d -s)
 elif [ -r /etc/os-release ]; then
