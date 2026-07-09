@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+# ~/.exports - Umgebungsvariablen (wird gesourct, daher kein Shebang).
 
 # Make vim the default editor.
 export EDITOR='vim';
@@ -22,10 +22,12 @@ export HISTFILESIZE="${HISTSIZE}";
 export HISTCONTROL='ignoreboth';
 
 # Prefer US English and use UTF-8.
-if [[ $(locale -a | grep -qi 'en_US.utf8') -ge 1 ]]; then
+# Hinweis: `grep -q` liefert das Ergebnis ueber den Exit-Code, nicht ueber die
+# Ausgabe. Daher den Exit-Code direkt auswerten (NICHT in $(...) verpacken).
+if locale -a 2>/dev/null | grep -qi 'en_US\.utf-\?8'; then
   export LANG='en_US.UTF-8';
   export LC_ALL='en_US.UTF-8';
-elif [[ $(locale -a | grep -qi 'C.UTF-8\|C.utf8') -ge 1 ]]; then
+elif locale -a 2>/dev/null | grep -qi 'C\.utf-\?8'; then
   export LANG='C.UTF-8';
   export LC_ALL='C.UTF-8';
 fi

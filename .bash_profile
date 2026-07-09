@@ -1,31 +1,15 @@
-### remove unnecessary Win PATHs
-# This can prevent extension-less commands from bleeding into BASH.
-# (eg. "ng" would execute the Win bin if "@angular/cli" wasn't installed on Linux.)
-#
-function path_remove {
-  # Delete path by parts so we can never accidentally remove sub paths
-  PATH=${PATH//":$1:"/":"} # delete any instances in the middle
-  PATH=${PATH/#"$1:"/} # delete any instance at the beginning
-  PATH=${PATH/%":$1"/} # delete any instance in the at the end
-}
-path_remove '/mnt/c/Program Files/dotnet/'
-path_remove '/mnt/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common'
-path_remove '/mnt/c/Program Files/Git/cmd'
-path_remove '/mnt/c/Users/psahner/AppData/Roaming/nvm'
-path_remove '/mnt/c/Program Files/nodejs'
-# path_remove '/mnt/c/Program Files/Docker/Docker/resources/bin'
-path_remove '/mnt/c/Users/psahner/AppData/Local/Microsoft/WindowsApps'
-path_remove '/mnt/c/Users/psahner/PortableApps/cmder'
-path_remove '/mnt/c/Program Files/Azure Data Studio/bin'
-path_remove '/mnt/c/Program Files/Azure Data Studio/bin'
-path_remove '/mnt/c/Program Files (x86)/Microsoft SQL Server/160/DTS/Binn/'
-path_remove '/mnt/c/ProgramData/chocolatey/bin'
+# Gemeinsame (Bash + Zsh) Logik, die frueh geladen werden muss:
+# - Entfernen ueberfluessiger Windows-PATHs (benutzernamen-unabhaengig)
+# - SSH-Agent via keychain
+if [ -f "$HOME/.shared" ] && [ -r "$HOME/.shared" ]; then
+  source "$HOME/.shared"
+fi
 
 # Load the shell dotfiles, and then some:
 # * ~/.path can be used to extend `$PATH`.
 # * ~/.extra can be used for other settings you don’t want to commit.
 for file in ~/.{path,bash_prompt,exports,aliases,functions,extra}; do
-	[ -f "$file" ] && [ -r "$file" ] && source "$file";
+        [ -f "$file" ] && [ -r "$file" ] && source "$file";
 done;
 unset file;
 
@@ -61,7 +45,7 @@ shopt -s checkwinsize
 # * `autocd`, e.g. `**/qux` will enter `./foo/bar/baz/qux`
 # * Recursive globbing, e.g. `echo **/*.txt`
 for option in autocd globstar; do
-	shopt -s "$option" 2> /dev/null;
+        shopt -s "$option" 2> /dev/null;
 done;
 
 # enable programmable completion features (you don't need to enable
@@ -77,7 +61,7 @@ fi
 
 # Enable tab completion for `g` by marking it as an alias for `git`
 if type _git &> /dev/null; then
-	complete -o default -o nospace -F _git g;
+        complete -o default -o nospace -F _git g;
 fi;
 
 # Add tab completion for SSH hostnames based on ~/.ssh/config, ignoring wildcards
@@ -92,15 +76,7 @@ if [ -d "/home/linuxbrew/.linuxbrew/bin" ]; then
   eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 fi
 
-# Run SSH agent via keychain
-# Check/modify ~/.ssh/config if/as needed
-if [ -x "/usr/bin/keychain" ]; then
-  if [ -f "$HOME/.ssh/config" ]; then
-    eval ``keychain --eval --agents ssh --confhost --ignore-missing --quiet
-  elif [ -f "$HOME/.ssh/id_ed25519" ] || [ -f "$HOME/.ssh/id_rsa" ]; then
-    eval ``keychain --eval --agents ssh --ignore-missing --quiet id_ed25519 id_rsa
-  fi;
-fi
+# SSH-Agent via keychain wird jetzt zentral in ~/.shared (siehe oben) gestartet.
 
 # Add NVM
 if [ -f "$HOME/.nvm/nvm.sh" ]; then
@@ -124,8 +100,8 @@ fi
 # Add PHPBrew
 [[ -e ~/.phpbrew/bashrc ]] && source ~/.phpbrew/bashrc
 
-#THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
-if [ -f "$HOME/.sdkman/bin/sdkman-init.sh" ]; then
-  export SDKMAN_DIR="$HOME/.sdkman"
-  [[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
+# Gemeinsame (Bash + Zsh) Logik, die am ENDE geladen werden muss (SDKMAN).
+# MUSS am Ende der Datei stehen, damit SDKMAN korrekt laedt.
+if [ -f "$HOME/.shared_late" ] && [ -r "$HOME/.shared_late" ]; then
+  source "$HOME/.shared_late"
 fi

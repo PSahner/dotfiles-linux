@@ -61,3 +61,7 @@ Thumbs.db
 # | dotfiles specials and extras                                       |
 # ----------------------------------------------------------------------
 .extra
+
+# Lokale, hostspezifische SSH-Konfiguration (per Include eingebunden).
+# Enthaelt interne Hostnamen/Ports und darf NICHT eingecheckt werden.
+.ssh/config.local

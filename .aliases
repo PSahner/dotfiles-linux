@@ -1,4 +1,4 @@
-#!/bin/bash
+# ~/.aliases - Shell-Aliase fuer Bash und Zsh (wird gesourct, daher kein Shebang).
 
 # Easier navigation: .., ..., ...., ....., ~ and -
 alias ..="cd .."
@@ -30,7 +30,11 @@ alias mv="mv -iv"
 #             │└─ list moved files
 #             └─ prompt before overwriting an existing file
 
-alias rm="rm -rf --"
+# Defensive Variante: fragt einmal nach, wenn mehr als 3 Dateien oder rekursiv
+# geloescht werden. Bewusst KEIN `rm -rf --`, um versehentliche Total-Loeschungen
+# zu verhindern.
+alias rm="rm -I"
+#           └─ prompt once before removing more than three files, or recursively
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -56,19 +60,6 @@ alias dp="cd ~/docker-projects"
 #    variable is not set).
 
 LS_COLORS=""
-
-LS_COLORS+="no=0;39:"   # Global default
-LS_COLORS+="di=0;36:"   # Directory
-LS_COLORS+="ex=0;32:"   # Executable file
-LS_COLORS+="fi=0;39:"   # File
-LS_COLORS+="ec=:"       # Non-filename text
-LS_COLORS+="mi=1;31:"   # Non-existent file pointed to by a symlink
-LS_COLORS+="ln=target:" # Symbolic link
-LS_COLORS+="or=31;01"   # Symbolic link pointing to a non-existent file
-
-export LS_COLORS
-
-LS_COLORS=""
 LS_COLORS+="no=00:"
 LS_COLORS+="fi=00:"
 LS_COLORS+="di=01;31:"
@@ -79,6 +70,8 @@ LS_COLORS+="bd=40;33;01:cd=40;33;01:or=40;31;01:"
 LS_COLORS+="ex=01;32:"
 LS_COLORS+="*.tar=01;31:*.tgz=01;31:*.arj=01;31:*.taz=01;31:*.lzh=01;31:*.zip=01;31:*.z=01;31:*.Z=01;31:*.gz=01;31:*.bz2=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:"
 LS_COLORS+="*.jpg=01;35:*.jpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.avi=01;35:*.fli=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.ogg=01;35:*.mp3=01;35:*.wav=01;35:"
+
+export LS_COLORS
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -117,11 +110,11 @@ fi
 
 # Detect which `ls` flavor is in use
 # if ls --color > /dev/null 2>&1; then # GNU `ls`
-# 	colorflag="--color"
-# 	export LS_COLORS='no=00:fi=00:di=01;31:ln=01;36:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arj=01;31:*.taz=01;31:*.lzh=01;31:*.zip=01;31:*.z=01;31:*.Z=01;31:*.gz=01;31:*.bz2=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.jpg=01;35:*.jpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.avi=01;35:*.fli=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.ogg=01;35:*.mp3=01;35:*.wav=01;35:'
+#       colorflag="--color"
+#       export LS_COLORS='no=00:fi=00:di=01;31:ln=01;36:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arj=01;31:*.taz=01;31:*.lzh=01;31:*.zip=01;31:*.z=01;31:*.Z=01;31:*.gz=01;31:*.bz2=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.jpg=01;35:*.jpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.avi=01;35:*.fli=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.ogg=01;35:*.mp3=01;35:*.wav=01;35:'
 # else # macOS `ls`
-# 	colorflag="-G"
-# 	export LSCOLORS='BxBxhxDxfxhxhxhxhxcxcx'
+#       colorflag="-G"
+#       export LSCOLORS='BxBxhxDxfxhxhxhxhxcxcx'
 # fi
 
 # List all files colorized in long format, excluding . and ..
@@ -155,20 +148,20 @@ alias week='date +%V'
 alias ip="dig +short myip.opendns.com @resolver1.opendns.com"
 alias localip="hostname -I | awk '{print $1}'"
 
-# Show active network interfaces
-alias ifactive="ifconfig | pcregrep -M -o '^[^\t:]+:([^\n]|\n\t)*status: active'"
+# Show active (up) network interfaces (GNU/iproute2 statt macOS-ifconfig/pcregrep).
+# `command ip` umgeht bewusst den `ip`-Alias oben (externe IP), damit hier das
+# echte iproute2-Binary genutzt wird.
+alias ifactive="command ip -brief link show up"
 
 # Canonical hex dump; some systems have this symlinked
 command -v hd > /dev/null || alias hd="hexdump -C"
 
-# macOS has no `md5sum`, so use `md5` as a fallback
-command -v md5sum > /dev/null || alias md5sum="md5"
-
-# macOS has no `sha1sum`, so use `shasum` as a fallback
-command -v sha1sum > /dev/null || alias sha1sum="shasum"
-
-# Trim new lines and copy to clipboard -> GUI is needed for that
-# alias c="tr -d '\n' | pbcopy"
+# Trim new lines and copy to clipboard (WSL: clip.exe, sonst xclip falls vorhanden)
+if command -v clip.exe > /dev/null; then
+  alias c="tr -d '\n' | clip.exe"
+elif command -v xclip > /dev/null; then
+  alias c="tr -d '\n' | xclip -selection clipboard"
+fi
 
 # Print each PATH entry on a separate line
 alias path='echo -e ${PATH//:/\\n}'
@@ -180,8 +173,8 @@ alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo
 
 alias :q="exit"
 
-# File size
-alias fs="stat -f '%z bytes'"
+# File size (GNU stat: -c '%s' statt BSD/macOS -f '%z')
+alias fs="stat -c '%s bytes'"
 alias df="df -h"
 
 # Recursively delete `.DS_Store` files

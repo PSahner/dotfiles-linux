@@ -145,25 +145,27 @@ while test $# -gt 0; do
 done
 
 whoIsIt=$(id -u);
-if [ ! $whoIsIt -eq 0 ]; then
+if [ ! "$whoIsIt" -eq 0 ]; then
     echo "ERROR: Please start this script as root with 'sudo'";
     exit 1
 fi;
 unset whoIsIt
 
-if [ ! -z $userName ] && [ id -u $userName > /dev/null 2>&1 ]; then
+# Hinweis: `id -u "$user"` als KOMMANDO ausfuehren (nicht in [ ... ] verpacken)
+# und Variablen quoten, damit die Existenzpruefung wirklich greift.
+if [ -n "$userName" ] && id -u "$userName" >/dev/null 2>&1; then
     echo "INFO: Found user with the name: $userName"
-    homePath=$(sudo -u $userName sh -c 'echo $HOME')
+    homePath=$(sudo -u "$userName" sh -c 'echo $HOME')
     echo "INFO: Corresponding home path: $homePath"
-elif [ $isForce -eq 1 ]; then
+elif [ "$isForce" -eq 1 ]; then
     echo "ERROR: Please provide your username"
     exit 1
 else
     read -p "Provide your username: " MYUSER;
-    if [ ! -z $MYUSER ] && [ `id -u $userName 2>/dev/null || echo -1` -ge 0 ]; then
+    if [ -n "$MYUSER" ] && id -u "$MYUSER" >/dev/null 2>&1; then
         userName=$MYUSER
         echo "INFO: Found user with the name: $userName"
-        homePath=$(sudo -u $userName sh -c 'echo $HOME')
+        homePath=$(sudo -u "$userName" sh -c 'echo $HOME')
         echo "INFO: Corresponding home path: $homePath"
     else
         echo "ERROR: Please provide an existing username"
@@ -189,11 +191,34 @@ echo "INFO: Upgarding via Apt-Get ..."
 DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends
 
 # Install some basic packages.
-echo "INFO: Install unzip, vim, wget, ca-certificates, gnupg2, net-tools, xclip and curl..."
-DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends unzip zip vim wget ca-certificates gnupg2 net-tools xclip curl
+# Ergaenzt: zsh + keychain + zsh-Plugins (werden von .zshrc/.shared vorausgesetzt)
+# sowie tree (fuer ll/la-Aliase).
+echo "INFO: Install unzip, vim, wget, ca-certificates, gnupg2, net-tools, xclip, curl, git, tree, keychain, zsh (+ plugins)..."
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    unzip zip vim wget ca-certificates gnupg2 net-tools xclip curl git tree \
+    keychain zsh zsh-autosuggestions zsh-syntax-highlighting
+
+# oh-my-zsh + Powerlevel10k + benoetigtes Theme fuer den Ziel-User installieren
+# (idempotent: nur, wenn noch nicht vorhanden). .zshrc setzt beides voraus.
+echo "INFO: Setting up oh-my-zsh + Powerlevel10k for user $userName ..."
+sudo -u "$userName" sh -c '
+  set -e
+  export ZSH="$HOME/.oh-my-zsh"
+  ZSH_CUSTOM="${ZSH_CUSTOM:-$ZSH/custom}"
+  if [ ! -d "$ZSH" ]; then
+    RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
+      sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+  fi
+  if [ ! -d "$ZSH_CUSTOM/themes/powerlevel10k" ]; then
+    git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "$ZSH_CUSTOM/themes/powerlevel10k"
+  fi
+'
+# Optional: zsh als Standard-Shell des Users setzen (auskommentiert lassen, falls
+# nicht gewuenscht):
+# chsh -s "$(command -v zsh)" "$userName"
 
 javaVersion=$(($javaVersion + 0))
-if [ "$javaType" = "O" ] || [ "$javaType" = "o" ] || [ "$JAVATYPE" = "S" ] || [ "$JAVATYPE" = "s" ]; then
+if [ "$javaType" = "O" ] || [ "$javaType" = "o" ] || [ "$javaType" = "S" ] || [ "$javaType" = "s" ]; then
     if [ -n $javaVersion ] && [ $javaVersion -gt 0 ] && [ $javaVersion -lt 100 ]; then
         INSTALLJAVA="Y"
     fi;
@@ -230,16 +255,23 @@ if [ "$INSTALLJAVA" = "Y" ] || [ "$INSTALLJAVA" = "y" ]; then
                 echo "export JAVA_HOME=/usr/lib/jvm/java-$javaVersion-openjdk-amd64" >> /usr/lib/jvm/.java
             elif [ "$javaType" = "S" ] || [ "$javaType" = "s" ]; then
                 echo "INFO:... SapMachine version: $javaVersion ...";
+                # Zukunftssicher (ab Ubuntu 22.04 empfohlen): Keys in einen eigenen
+                # Keyring exportieren und per `signed-by=` referenzieren, statt sie
+                # global unter /etc/apt/trusted.gpg.d/ zu hinterlegen.
+                SAPMACHINE_KEYRING="/etc/apt/keyrings/sapmachine.gpg"
+                mkdir -p /etc/apt/keyrings
                 export GNUPGHOME="$(mktemp -d)"
                 wget -q -O - https://dist.sapmachine.io/debian/sapmachine.old.key | gpg --batch --import
-                gpg --batch --export --armor 'DA4C 00C1 BDB1 3763 8608 4E20 C7EB 4578 740A EEA2' > /etc/apt/trusted.gpg.d/sapmachine.old.gpg.asc
                 wget -q -O - https://dist.sapmachine.io/debian/sapmachine.key | gpg --batch --import
-                gpg --batch --export --armor 'CACB 9FE0 9150 307D 1D22 D829 6275 4C3B 3ABC FE23' > /etc/apt/trusted.gpg.d/sapmachine.gpg.asc
+                rm -f "$SAPMACHINE_KEYRING"
+                gpg --batch --export \
+                    'DA4C 00C1 BDB1 3763 8608 4E20 C7EB 4578 740A EEA2' \
+                    'CACB 9FE0 9150 307D 1D22 D829 6275 4C3B 3ABC FE23' > "$SAPMACHINE_KEYRING"
                 gpgconf --kill all && rm -rf "$GNUPGHOME"
-                echo "deb http://dist.sapmachine.io/debian/amd64/ ./" > /etc/apt/sources.list.d/sapmachine.list
+                echo "deb [signed-by=$SAPMACHINE_KEYRING] http://dist.sapmachine.io/debian/amd64/ ./" > /etc/apt/sources.list.d/sapmachine.list
 
                 DEBIAN_FRONTEND=noninteractive apt-get update -y --no-install-recommends
-                DEBIAN_FRONTEND=noninteractive  apt-get install sapmachine-$javaVersion-jdk
+                DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends sapmachine-$javaVersion-jdk
                 echo "export JAVA_HOME=/usr/lib/jvm/sapmachine-$javaVersion" >> /usr/lib/jvm/.java
             fi;
 
@@ -275,23 +307,25 @@ if [ "$INSTALLNODE" = "Y" ] || [ "$INSTALLNODE" = "y" ]; then
 
     echo "INFO: Downloading Node JS ...";
 
-    sudo -u $userName curl https://raw.githubusercontent.com/creationix/nvm/master/install.sh | sudo -u $userName bash
+    # NVM auf eine feste Version pinnen (reproduzierbar, kein "master"-Moving-Target).
+    NVM_VERSION="v0.39.7"
+    # Installation und Node-Setup als Zieluser in EINER Shell ausfuehren, damit
+    # NVM_DIR, nvm.sh-Sourcing und `nvm install` im selben Kontext laufen.
+    sudo -u "$userName" bash -c '
+        set -e
+        export NVM_DIR="$HOME/.nvm"
+        curl -o- "https://raw.githubusercontent.com/nvm-sh/nvm/'"$NVM_VERSION"'/install.sh" | bash
+    '
 
-    # sudo -u $userName export NVM_DIR="$HOME/.nvm"
-    # [ -s "$homePath/.nvm/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-
-    # su - $userName -c "env NVM_DIR=\"$HOME/.nvm\" scriptThatNeedsMyVar.sh"
-    su - $userName -c 'export NVM_DIR="$HOME/.nvm"; echo $NVM_DIR'
-    # if [ -s "$homePath/.nvm/nvm.sh" ]; then
-        # su - $userName -c '\. "$homePath/.nvm/nvm.sh"'
-        # sudo -u $userName \. "$homePath/.nvm/nvm.sh"
-    # fi;
-
-    if [ -n $nodeVersion ] && [ $nodeVersion -gt 0 ] && [ $nodeVersion -lt 100 ] && [ -d $homePath/.nvm ]; then
+    if [ -n "$nodeVersion" ] && [ "$nodeVersion" -gt 0 ] && [ "$nodeVersion" -lt 100 ] && [ -d "$homePath/.nvm" ]; then
         echo "INFO: Installing Node JS version: $nodeVersion ...";
-        # sudo -u $userName nvm install $nodeVersion
-        bash $homePath/.nvm/nvm.sh install $nodeVersion
-    elif [ ! -d $homePath/.nvm ]; then
+        sudo -u "$userName" bash -c '
+            set -e
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+            nvm install "'"$nodeVersion"'"
+        '
+    elif [ ! -d "$homePath/.nvm" ]; then
         echo "NVM not installed";
     else
         echo "WARNING: Node JS version check failed with version: $nodeVersion";
@@ -299,7 +333,7 @@ if [ "$INSTALLNODE" = "Y" ] || [ "$INSTALLNODE" = "y" ]; then
 fi;
 unset INSTALLNODE
 
-if [ -d $homePath/.npm ]; then
+if [ -d "$homePath/.nvm" ]; then
 
     # if [ $installYarn ]; then
     #     YARN="Y"
@@ -333,9 +367,13 @@ if [ -d $homePath/.npm ]; then
             angularVersion=$(($angularVersion + 0))
         fi;
 
-        if [ -n $angularVersion ] && [ $angularVersion -gt 0 ] && [ $angularVersion -lt 100 ]; then
-            bash $homePath/.npm/npm install -g @angular/cli@$angularVersion
-            # sudo -u $userName npm install -g @angular/cli@$angularVersion
+        if [ -n "$angularVersion" ] && [ "$angularVersion" -gt 0 ] && [ "$angularVersion" -lt 100 ]; then
+            sudo -u "$userName" bash -c '
+                set -e
+                export NVM_DIR="$HOME/.nvm"
+                [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+                npm install -g "@angular/cli@'"$angularVersion"'"
+            '
         else
             echo "WARNING: Angular version check failed with version: $angularVersion";
         fi;
@@ -358,7 +396,7 @@ apt-get clean
 
 # run the bootstrap script in init mode (only necessary after first distribution setup)
 echo "INFO: starting bootstrapping..."
-sudo -u $userName bash bootstrap.sh --init
+sudo -u "$userName" bash bootstrap.sh --init
 
 unset isForce
 unset isUpdate
